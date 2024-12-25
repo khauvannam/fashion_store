@@ -14,6 +14,7 @@ class AdminProduct extends Component
 
     public bool $orderBy = true;
     public bool $bestSeller = false;
+
     public int $limit = 12;
 
     protected ProductService $productService;
@@ -31,6 +32,7 @@ class AdminProduct extends Component
             $this->limit
         );
     }
+
     public function deleteProduct(int $productId): void
     {
         $this->productService->destroy($productId);

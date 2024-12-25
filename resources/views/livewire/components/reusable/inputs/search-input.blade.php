@@ -6,14 +6,16 @@ use Livewire\Volt\Component;
 new class extends component {
 
     public string $search = '';
+
     public array $searchResults = [0, 1 => [], 0];
 
-    public function setSearch($search): void
+    public function setSearch(string $search): void
     {
         if (strlen($search) < 2) {
             $this->searchResults = [0 => 0, 1 => [], 2 => 0];
             return;
         };
+
         $this->search = $search;
         $this->getProducts(app(ProductService::class));
     }
@@ -77,6 +79,7 @@ new class extends component {
             </svg>
         </button>
     </div>
+
     @if($searchResults[0] > 0)
         <div class="flex justify-between mt-3">
             <h1 class="font-bold text-base">Sản phẩm tìm được: {{$searchResults[0]}}</h1>

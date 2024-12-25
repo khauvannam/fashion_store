@@ -1,6 +1,6 @@
 <?php
 
-namespace App\View\Admin\Category;
+namespace App\Livewire\Forms\Admin;
 
 use Livewire\Form;
 
