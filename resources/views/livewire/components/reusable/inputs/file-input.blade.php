@@ -1,5 +1,6 @@
 <?php
 
+use Livewire\Attributes\Modelable;
 use Livewire\Attributes\Validate;
 use Livewire\Volt\Component;
 use Livewire\WithFileUploads;
@@ -10,10 +11,16 @@ new class extends component {
     #[Validate(['photos.*' => 'image|max:5120'])]
     public array $photos = [];
 
+    #[Modelable]
+    public array $imageUrls = [];
+
     public function save(): void
     {
         foreach ($this->photos as $photo) {
-            $photo->store(path: 'photos');
+            $path = $photo->store(path: 'photos');
+            $url = Storage::url($path);
+
+            $imageUrls[] = $url;
         }
     }
 }
