@@ -7,12 +7,12 @@ new class extends component {
 
     public string $search = '';
 
-    public array $searchResults = [0, 1 => [], 0];
+    public array $searchResults = [0, [], 0];
 
     public function setSearch(string $search): void
     {
         if (strlen($search) < 2) {
-            $this->searchResults = [0 => 0, 1 => [], 2 => 0];
+            $this->searchResults = [0, [], 0];
             return;
         };
 
@@ -87,7 +87,7 @@ new class extends component {
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-5 gap-6">
             @foreach ($searchResults[1] as $product)
-                @livewire('components.reusable.product-card', ['product' => $product], key($product['id']))
+                <livewire:components.reusable.cards.product-card :$product :key="'product-search_' . $product['id']"/>
             @endforeach
         </div>
     @endif
