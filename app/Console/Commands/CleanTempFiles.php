@@ -12,10 +12,21 @@ class CleanTempFiles extends Command
 
     public function handle(): void
     {
-        $livewire_temps = storage_path('app/private/livewire-tmp');
-        $livewire_files = File::allFiles($livewire_temps);
+        $this->cleanTemps('app/private/livewire-tmp');
+        $this->cleanTemps('app/public/tmp');
 
-        foreach ($livewire_files as $file) {
+        $this->info('Temporary files cleaned successfully.');
+    }
+
+    private function cleanTemps(string $storageDir): void
+    {
+        $temps = storage_path($storageDir);
+
+        $files = File::allFiles($temps);
+
+        $dirs = File::directories($temps);
+
+        foreach ($files as $file) {
             // Check if the file is older than 24 hours (86400 seconds)
             if (filemtime($file) < now()->subDay()->timestamp) {
                 File::delete($file);
@@ -23,6 +34,11 @@ class CleanTempFiles extends Command
             }
         }
 
-        $this->info('Temporary files cleaned successfully.');
+        if (count($dirs) > 0) {
+            foreach ($dirs as $dir) {
+                if (count(File::files($dir)) === 0) File::deleteDirectory($dir);
+            }
+        }
+
     }
 }
