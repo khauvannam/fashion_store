@@ -8,21 +8,31 @@ new class extends component {
     #[Modelable]
     public string $content = '';
 
+    public ?string $unique = null;
+
+    public function mount(): void
+    {
+        if ($this->unique === null) {
+            $this->unique = uniqid();
+        }
+    }
+
     public function submit(): void
     {
         // Parse the content and move images from 'tmp' to a permanent folder
-        $doc = new \DOMDocument();
+        $doc = new DOMDocument();
         @$doc->loadHTML($this->content);
         $images = $doc->getElementsByTagName('img');
 
-        $randomFolder = 'images/' . uniqid();
+        $randomFolder = 'images/' . $this->unique;
+
         foreach ($images as $image) {
             $src = $image->getAttribute('src');
             $filePath = str_replace(Storage::url(''), '', $src);
 
             // Move only temporary files
-            if (str_starts_with($filePath, 'tmp/') && Storage::disk('public')->exists($filePath)) {
-                $newPath = $randomFolder . '/' . basename($filePath);
+            if (str_starts_with($filePath, 'tmp/' . $this->unique) && Storage::disk('public')->exists($filePath)) {
+                $newPath = $this->unique . '/' . basename($filePath);
                 Storage::disk('public')->move($filePath, $newPath);
                 $image->setAttribute('src', Storage::url($newPath));
             }
@@ -44,7 +54,6 @@ new class extends component {
 
 
 @push('scripts')
-
     <script type="module">
         import {
             Bold,
@@ -72,10 +81,12 @@ new class extends component {
             upload() {
                 return this.loader.file
                     .then(file => new Promise((resolve, reject) => {
+                        const unique = @this.
+                        get('unique');
                         const formData = new FormData();
                         formData.append('upload', file);
 
-                        fetch('/api/ckeditor-temp-upload', {
+                        fetch('/api/ckeditor-temp-upload?unique=' + unique ?? '', {
                             method: 'POST',
                             body: formData
                         })
@@ -144,12 +155,12 @@ new class extends component {
             })
             .then(editor => {
                 editor.model.document.on('change:data', () => {
-                    @this.set('content', editor.getData());
+                    @this.
+                    set('content', editor.getData());
                 })
             })
             .catch(error => {
                 console.error(error);
             });
     </script>
-
 @endpush
