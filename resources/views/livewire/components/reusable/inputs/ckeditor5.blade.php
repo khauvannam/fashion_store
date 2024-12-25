@@ -32,13 +32,15 @@ new class extends component {
             Italic,
             Paragraph,
             Style,
-
         } from "{{ asset('assets/vendor/ckeditor5.js') }}";
+
+        import UpLoadFileAdapterPlugin from "{{ asset('assets/vendor/uploadFileAdapter.js') }}";
 
         const component = @this
 
         ClassicEditor
             .create(document.querySelector('#message'), {
+                extraPlugins: [UpLoadFileAdapterPlugin],
                 plugins: [Style, Essentials, Paragraph, Bold, Italic, Font, GeneralHtmlSupport],
                 toolbar: [
                     'undo', 'redo', '|', 'bold', 'italic', '|',
