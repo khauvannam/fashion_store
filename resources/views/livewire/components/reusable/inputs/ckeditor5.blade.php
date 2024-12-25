@@ -7,8 +7,31 @@ new class extends component {
 
     #[Modelable]
     public string $content = '';
-}
 
+    public function submit(): void
+    {
+        // Parse the content and move images from 'tmp' to a permanent folder
+        $doc = new \DOMDocument();
+        @$doc->loadHTML($this->content);
+        $images = $doc->getElementsByTagName('img');
+
+        $randomFolder = 'images/' . uniqid();
+        foreach ($images as $image) {
+            $src = $image->getAttribute('src');
+            $filePath = str_replace(Storage::url(''), '', $src);
+
+            // Move only temporary files
+            if (str_starts_with($filePath, 'tmp/') && Storage::disk('public')->exists($filePath)) {
+                $newPath = $randomFolder . '/' . basename($filePath);
+                Storage::disk('public')->move($filePath, $newPath);
+                $image->setAttribute('src', Storage::url($newPath));
+            }
+        }
+
+        // Update the content with new image paths
+        $this->content = $doc->saveHTML();
+    }
+}
 ?>
 
 <div class="">
@@ -32,21 +55,78 @@ new class extends component {
             Italic,
             Paragraph,
             Style,
+            FileRepository,
+            Image,
+            ImageCaption,
+            ImageStyle,
+            ImageUpload,
+            MediaEmbed,
         } from "{{ asset('assets/vendor/ckeditor5.js') }}";
 
-        import UpLoadFileAdapterPlugin from "{{ asset('assets/vendor/uploadFileAdapter.js') }}";
 
-        const component = @this
+        class UploadFileAdapter {
+            constructor(loader) {
+                this.loader = loader;
+            }
+
+            upload() {
+                return this.loader.file
+                    .then(file => new Promise((resolve, reject) => {
+                        const formData = new FormData();
+                        formData.append('upload', file);
+
+                        fetch('/api/ckeditor-temp-upload', {
+                            method: 'POST',
+                            body: formData
+                        })
+                            .then(response => response.json())
+                            .then(data => {
+                                if (data.url) {
+                                    resolve({
+                                        default: data.url // URL to display the image in CKEditor
+                                    });
+                                } else {
+                                    reject(data.message || 'Failed to upload');
+                                }
+                            })
+                            .catch(error => reject(error));
+                    }));
+            }
+
+            // Optional: Handle file abort (e.g., user cancels upload)
+            abort() {
+                console.log('Upload aborted');
+            }
+        }
+
+        function UploadFileAdapterPlugin(editor) {
+            editor.plugins.get('FileRepository').createUploadAdapter = loader => {
+                return new UploadFileAdapter(loader);
+            };
+        }
 
         ClassicEditor
             .create(document.querySelector('#message'), {
-                extraPlugins: [UpLoadFileAdapterPlugin],
-                plugins: [Style, Essentials, Paragraph, Bold, Italic, Font, GeneralHtmlSupport],
+                extraPlugins: [UploadFileAdapterPlugin],
+                plugins: [Style, Essentials, Paragraph, Bold, Italic, Font, GeneralHtmlSupport, FileRepository, Image, ImageCaption, ImageStyle, ImageUpload, MediaEmbed],
+
                 toolbar: [
-                    'undo', 'redo', '|', 'bold', 'italic', '|',
-                    'fontSize', 'fontFamily', 'fontColor', 'fontBackgroundColor', 'style',
+                    'undo', 'redo', '|', // Undo/Redo
+                    'bold', 'italic', '|', // Basic text formatting
+                    'fontSize', 'fontFamily', 'fontColor', 'fontBackgroundColor', '|', // Font controls
+                    'style', '|', // Style plugin
+                    'imageUpload', 'mediaEmbed', '|', // Image and media embed
+                    'imageStyle:alignLeft', 'imageStyle:full', 'imageStyle:alignRight', '|', // Image styles
+                    'imageCaption', // Image captioning
                 ],
+
                 licenseKey: 'eyJhbGciOiJFUzI1NiJ9.eyJleHAiOjE3MzU4NjIzOTksImp0aSI6IjU5OGNmYzk3LTcwNzMtNDA0My05NTgyLWUyZjVkNmQxYjRlYSIsInVzYWdlRW5kcG9pbnQiOiJodHRwczovL3Byb3h5LWV2ZW50LmNrZWRpdG9yLmNvbSIsImRpc3RyaWJ1dGlvbkNoYW5uZWwiOlsiY2xvdWQiLCJkcnVwYWwiLCJzaCJdLCJ3aGl0ZUxhYmVsIjp0cnVlLCJsaWNlbnNlVHlwZSI6InRyaWFsIiwiZmVhdHVyZXMiOlsiKiJdLCJ2YyI6ImFjYmYwZGJhIn0.gk0TLH8QK4kT__FRuPSpdFBKCPdgttkVymMvD1VA-vD_ycMjHSwB81Se8gUtdcZaJSFPafnwgwaLDX1AU-lk6w',
+                image: {
+                    styles: [
+                        'alignLeft', 'full', 'alignRight'
+                    ],
+                    toolbar: ['imageTextAlternative', 'imageStyle:alignLeft', 'imageStyle:full', 'imageStyle:alignRight']
+                },
                 style: {
                     definitions: [
                         {
@@ -64,13 +144,12 @@ new class extends component {
             })
             .then(editor => {
                 editor.model.document.on('change:data', () => {
-                    component.set('content', editor.getData());
+                    @this.set('content', editor.getData());
                 })
             })
             .catch(error => {
                 console.error(error);
             });
-
     </script>
 
 @endpush

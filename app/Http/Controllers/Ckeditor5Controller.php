@@ -11,7 +11,7 @@ class Ckeditor5Controller extends Controller
     public function uploadTmp(Request $request): JsonResponse
     {
         $request->validate([
-            'upload' => 'required|file|mimes:jpg,jpeg,png,gif|max:2048',
+            'upload' => 'required|file|mimes:jpg,jpeg,png,gif|max:5120',
         ]);
 
         $path = $request->file('upload')->store('tmp', 'public');

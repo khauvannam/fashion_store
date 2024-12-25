@@ -18,9 +18,11 @@ class AdminProductFromHandler extends Component
     public function mount(CategoryService $categoryService, ?int $productId = null): void
     {
         if ($productId) {
+
             $this->productId = $productId;
             $product = Product::findOrFail($this->productId);
             $this->imageUrls = $product->image_urls;
+
             $this->form->fill([
                 'name' => $product->name,
                 'price' => $product->price,
@@ -50,6 +52,7 @@ class AdminProductFromHandler extends Component
 
         redirect()->route('admin.products');
     }
+
     public function update(): void
     {
 
@@ -62,8 +65,9 @@ class AdminProductFromHandler extends Component
 
     public function addImageUrls(): void
     {
-       $this->imageUrls[] = '';
+        $this->imageUrls[] = '';
     }
+
     public function render(): View
     {
         return view('livewire.pages.admin.admin-product-handler')->layout('layouts.admin');
